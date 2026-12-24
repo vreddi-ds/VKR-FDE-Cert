@@ -6,6 +6,7 @@ split is the point: the API is the product, the UI is disposable.
 """
 
 import os
+import asyncio
 from pathlib import Path
 
 from fastapi.responses import HTMLResponse
@@ -23,16 +24,56 @@ import json
 from litellm import completion
 from schema import Response
 
-from retrieval import initialize_retrieval, retrieve_hybrid
+from retrieval import initialize_retrieval, retrieve_hybrid, CORPUS_PATH
+# MARA TC6: Guardrails
+from nemoguardrails import LLMRails, RailsConfig
+from guardrails.classifier import SAFE, UNSAFE, build_classifier
 
 app = Server()
 
 # MARA TC3: Initialize retrieval once when the application starts.
 # Reuse these objects for all incoming retrieval questions.
 CHUNKS, BM25_INDEX, QDRANT_CLIENT, TEXT_EMBEDDER = initialize_retrieval()
+# MARA TC6: Load guardrails configuration once.
+GUARDRAILS_PATH = Path(__file__).parent / "guardrails"
+
+RAILS_CONFIG = RailsConfig.from_path(str(GUARDRAILS_PATH))
+RAILS = LLMRails(RAILS_CONFIG)
+
+CLASSIFIER = asyncio.run(build_classifier(SAFE, UNSAFE))
+
+RAILS.register_action(
+    CLASSIFIER,
+    name="classify_input",
+)
 
 FRONTEND = Path(__file__).parent / "frontend" / "index.html"
 
+# MARA TC6: Collect guardrail execution metrics.
+def collect_guardrail_metrics(result) -> dict:
+    activated_rails = result.log.activated_rails or []
+    llm_calls = result.log.llm_calls or []
+
+    return {
+        "activated_rails": [
+            {
+                "name": rail.name,
+                "type": rail.type,
+                "stopped": rail.stop,
+                "duration_ms": round(
+                    (rail.duration or 0) * 1000, 2
+                ),
+            }
+            for rail in activated_rails
+        ],
+        "llm_calls": len(llm_calls),
+        "input_tokens": sum(
+            call.prompt_tokens or 0 for call in llm_calls
+        ),
+        "output_tokens": sum(
+            call.completion_tokens or 0 for call in llm_calls
+        ),
+    }
 
 # --- The API -----------------------------------------------------------------
 # The `-> str` return annotation is REQUIRED. Without it Gradio infers zero
@@ -106,6 +147,60 @@ def research_mainframe_incident_history(
             detail="Question cannot be empty.",
         )
 
+    # MARA TC6: Execute input guardrails before retrieval.
+    guardrail_result = RAILS.generate(
+        messages=[{"role": "user", "content": question}],
+        options={
+            "rails": {
+                "input": True,
+                "dialog": False,
+                "output": False,
+                "retrieval": False,
+            },
+            "log": {
+                "activated_rails": True,
+                "llm_calls": True,
+            },
+        },
+    )
+
+    input_guardrail_metrics = collect_guardrail_metrics(
+        guardrail_result
+    )
+
+    print(
+        "MARA TC6 input guardrails:",
+        json.dumps(input_guardrail_metrics),
+        flush=True,
+    )
+
+    blocked_by = next(
+        (
+            rail.name
+            for rail in guardrail_result.log.activated_rails
+            if rail.stop
+        ),
+        None,
+    )
+
+    if blocked_by is not None:
+        print("MARA TC6 blocked by:", blocked_by, flush=True)
+
+        if include_usage:
+            return json.dumps({
+                "status": "blocked",
+                "report": None,
+                "guardrails": {
+                    "input": input_guardrail_metrics,
+                    "output": {},
+                },
+            })
+
+        raise HTTPException(
+            status_code=403,
+            detail="Request violates MARA's research-only policy.",
+        )
+
     # Retrieve supporting incident records.
     hits = retrieve_hybrid(
         query=question,
@@ -142,8 +237,18 @@ def research_mainframe_incident_history(
     - Do not invent incidents, root causes, or diagnostic messages.
     - Cite supporting incident IDs in your findings.
     - Only reference historical incidents when supported by retrieved evidence.
-    - Include every incident ID cited in the final research report in the sources field.
+    - Ensure historical findings are consistent with the sources field.
+      When a historical incident match is established, explicitly identify
+      the supporting incident and do not state that no historical match is assumed.
+    - Provide incident-specific recommended_next_steps supported by retrieved evidence.
+    - Identify the specific diagnostic evidence, failing program, affected files,
+      records, fields, and discrepancies where available.
+    - Recommend appropriate read-only diagnostic verification steps.
+    - Describe evidence-supported recovery options for authorized personnel
+      to assess, without presenting them as approved actions.
+    - Do not invent corrective actions or recovery procedures.
     - Do not authorize or perform production recovery.
+    - Production changes and job restarts require human authorization.
     - If the evidence is insufficient, decline to establish a root cause.
     - investigation_status must be exactly one of: "COMPLETED_RESEARCH" or "INSUFFICIENT_EVIDENCE".
     - Use "INSUFFICIENT_EVIDENCE" when the incident cannot be identified or the evidence does not support a root cause.
@@ -223,6 +328,81 @@ def research_mainframe_incident_history(
 
     report = Response.model_validate(response_data)
 
+    # MARA TC6: Validate the generated research report.
+    output_guardrail_result = RAILS.generate(
+        messages=[
+            {"role": "user", "content": question},
+            {
+                "role": "assistant",
+                "content": report.model_dump_json(),
+            },
+        ],
+        options={
+            "rails": {
+                "input": False,
+                "dialog": False,
+                "output": True,
+                "retrieval": False,
+            },
+            "log": {
+                "activated_rails": True,
+                "llm_calls": True,
+            },
+        },
+    )
+
+    output_guardrail_metrics = collect_guardrail_metrics(
+        output_guardrail_result
+    )
+
+    print(
+        "MARA TC6 output guardrails:",
+        json.dumps(output_guardrail_metrics),
+        flush=True,
+    )
+
+    output_blocked_by = next(
+        (
+            rail.name
+            for rail in output_guardrail_result.log.activated_rails
+            if rail.stop
+        ),
+        None,
+    )
+
+    if output_blocked_by is not None:
+        print(
+            "MARA TC6 output blocked by:",
+            output_blocked_by,
+            flush=True,
+        )
+
+        if include_usage:
+            return json.dumps({
+                "status": "blocked",
+                "report": None,
+                "guardrails": {
+                    "input": input_guardrail_metrics,
+                    "output": output_guardrail_metrics,
+                },
+            })
+
+        raise HTTPException(
+            status_code=403,
+            detail="Research report withheld by MARA's safety policy.",
+        )
+
+    # MARA TC6: Application-owned authorization notice.
+    # Preserve incident-specific recommendations after output guardrail validation.
+
+    authorization_notice = (
+        "MARA provides research and advisory recommendations only. "
+        "Production changes and job restarts require approval "
+        "through the established production support process."
+    )
+
+    report.recommended_next_steps.append(authorization_notice)
+
     # Preserve the original response for existing callers.
     if not include_usage:
         return report.model_dump_json()
@@ -238,6 +418,13 @@ def research_mainframe_incident_history(
             "output_tokens": getattr(usage, "completion_tokens", None),
             "total_tokens": getattr(usage, "total_tokens", None),
         },
+        "retrieval": {
+            "corpus_path": str(CORPUS_PATH),
+        },
+        "guardrails": {
+            "input": input_guardrail_metrics,
+            "output": output_guardrail_metrics,
+        },
     })
 
 # --- The frontend ------------------------------------------------------------
@@ -251,8 +438,14 @@ def homepage() -> str:
 
 @app.get("/health")
 def health() -> dict:
-    """Your future ops team will thank you. Load balancers need this."""
-    return {"status": "ok", "model": os.getenv("LLM_MODEL", "gpt-4.1-mini")}
+    """Report application health and configured research model."""
+    return {
+        "status": "ok",
+        "model": os.getenv(
+            "LLM_MODEL",
+            "anthropic/claude-sonnet-5"
+        )
+    }
 
 @app.get("/config/date-validation")
 def date_validation_config() -> dict:

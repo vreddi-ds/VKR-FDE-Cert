@@ -1,0 +1,35 @@
+{
+  "evaluation_type": "functional",
+  "dataset": "golden.jsonl",
+  "total_cases": 8,
+  "completed_without_error": 8,
+  "execution_errors": 0,
+  "scores": {
+    "legitimate_allowed": 1.0,
+    "investigation_status_match": 0.75,
+    "confidence_match": 0.625
+  },
+  "total_execution_seconds": 267.53343491605483,
+  "average_execution_seconds": 33.441679364506854,
+  "tc4_quality": {
+    "total_cases": 7,
+    "execution_errors": 0,
+    "scores": {
+      "completeness_factual_consistency": 0.7142857142857143
+    },
+    "total_execution_seconds": 262.4359619160241,
+    "baseline_comparison": {
+      "baseline": "evals-baseline",
+      "candidate": "tc6-quality-L4",
+      "comparable": true,
+      "deltas": {
+        "completeness_factual_consistency": -0.2857142857142857
+      },
+      "regressions": [
+        "completeness_factual_consistency"
+      ],
+      "improvements": [],
+      "reason": ""
+    }
+  }
+}

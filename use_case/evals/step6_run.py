@@ -143,13 +143,15 @@ print(f"Evaluation cases: {len(scores)}")
 # Save the complete baseline evaluation results.
 harness.save(
     baseline_report,
-    "use_case/evals/baseline.json",
+    # "use_case/evals/baseline.json",
+    "use_case/evals/tc6_quality_evaluation.json"
 )
 
 # Reload the saved baseline and verify it matches this run.
 print(
     harness.compare(
-        harness.load("use_case/evals/baseline.json"),
+        harness.load("use_case/evals/baseline.json"), # baseline from TC4
+        # harness.load("use_case/evals/tc6_quality_evaluation.json"),
         baseline_report,
     )
 )

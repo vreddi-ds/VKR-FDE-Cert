@@ -112,6 +112,7 @@ def run(
     meta: dict | None = None,
     progress: Callable[[int, int], None] | None = None,
     keep_results: bool = True,
+    max_record_chars: int | None = 2000,
 ) -> RunReport:
     """Run every case through `system`, score it, and report honestly.
 
@@ -119,6 +120,12 @@ def run(
     recorded with its traceback and scored zero, because the alternative —
     letting the exception propagate — means one malformed row hides the other
     fifty-nine, and skipping it silently inflates every average you report.
+
+    Args:
+        max_record_chars: Maximum characters retained per input,
+            expected output, and actual output. Defaults to 2000.
+            Set to None to preserve complete evaluation records.
+            This limit affects stored evidence, not scoring.
     """
     if not cases:
         raise ValueError(
@@ -144,14 +151,23 @@ def run(
             error = traceback.format_exc(limit=3)
             report.errors += 1
 
+        # result = Result(
+        #     index=index,
+        #     input=str(case.get("input", ""))[:2000],
+        #     expected=str(case.get("output", ""))[:2000],
+        #     actual=str(actual)[:2000],
+        #     error=error,
+        #     seconds=time.perf_counter() - case_started,
+        # )
         result = Result(
             index=index,
-            input=str(case.get("input", ""))[:2000],
-            expected=str(case.get("output", ""))[:2000],
-            actual=str(actual)[:2000],
+            input=str(case.get("input", ""))[:max_record_chars],
+            expected=str(case.get("output", ""))[:max_record_chars],
+            actual=str(actual)[:max_record_chars],
             error=error,
             seconds=time.perf_counter() - case_started,
         )
+
         for label, scorer in scorers.items():
             try:
                 value = 0.0 if error else float(scorer(actual, case))

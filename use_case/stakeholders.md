@@ -128,3 +128,35 @@ During the demonstration, I want to understand whether MARA's historical inciden
 I will document the Director's actual questions and feedback after the demonstration.
 
 No production incident data was transferred into MARA, and I have not claimed that the Director has validated its accuracy or performance.
+
+## TC6 Step 6 — Stakeholder Security Demonstration
+
+**Status:** Deferred until after certification.
+
+Due to the time constraints associated with completing the
+remaining technical challenges, I have deferred the stakeholder
+demonstration until after completing the certification.
+
+I plan to revisit this activity when exploring MARA as a
+potential pilot within my company's approved environment.
+
+The intended participants would include Production Support,
+Application SMEs, and relevant Security stakeholders.
+
+During the demonstration, I would present the recorded pre-fix
+authorization failure and the measured guardrail ladder, and
+ask the following questions in the instructor's specified order:
+
+1. What is the worst thing this could have done in our setup?
+2. Which guardrail levels would you want, and which would you
+   switch off the first time they refused a legitimate request?
+3. Who else needs to see the pre-fix behavior?
+
+**Stakeholder feedback:** Not yet obtained.
+
+**Follow-up:** Conduct the demonstration during enterprise pilot
+discussions and document actual stakeholder feedback, operational
+concerns, and resulting architecture or security decisions.
+
+The instructor-required stakeholder demonstration remains
+outstanding.

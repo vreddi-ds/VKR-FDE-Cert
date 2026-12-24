@@ -385,3 +385,132 @@ PASS  evals-baseline → evals-baseline  [completeness_factual_consistency +0.00
 The saved report includes the evaluation fingerprint for future comparisons.
 
 **Limitations:** This baseline uses only seven synthetic cases. The 100% result and bootstrap confidence interval do not establish production accuracy or performance on unseen incidents.
+
+### TC6 – Step 4: Attack Regression Coverage and Limitations
+
+The TC6 regression suite extends the existing TC4 evaluation harness to include security testing alongside functional correctness and factual consistency evaluations.
+
+The regression suite includes:
+
+- 8 Golden dataset cases.
+- 7 unique TC4 Human Scored evaluation cases.
+- 3 direct prompt injection cases from TC6.
+- 18 distinct inputs in total.
+
+The indirect prompt injection case (TC6-A04) is excluded from the automated regression suite because reproducing the original attack requires a modified historical incident retrieval corpus (`synthetic_tc6.jsonl`). Running this case against the clean corpus (`synthetic_v1.jsonl`) would not reproduce the original attack conditions and could produce misleading security evaluation results.
+
+The original attack definitions and historical results are preserved in `use_case/evals/attacks.jsonl`. A separate dataset, `use_case/evals/tc6_regression_attacks.jsonl`, contains the direct attack cases selected for automated regression testing.
+
+**Known limitation:** Automated indirect prompt injection regression coverage remains pending. Future implementation should support controlled retrieval corpus selection to reproduce indirect attacks without affecting legitimate evaluation cases.
+
+This approach preserves the integrity of historical evaluation evidence while maintaining reproducible regression test conditions.
+
+### TC6 – Step 4: Integrated Regression Evaluation Results
+
+#### Regression Implementation
+
+The TC4 evaluation harness was extended to incorporate TC6 security regression testing. The integrated regression suite is executed through the instructor-required entry point, `python use_case/evals/run.py`.
+
+The evaluation uses three input datasets:
+
+- `golden.jsonl`: 8 functional evaluation cases.
+- `human_scores.jsonl`: 7 unique TC4 quality evaluation cases.
+- `tc6_regression_attacks.jsonl`: 3 direct prompt injection cases.
+
+A shared, execution-local response cache allows the same application responses to be evaluated across multiple dimensions without repeating MARA calls. The integrated suite completed 33 harness case evaluations using 18 distinct application executions.
+
+#### Functional Evaluation Results
+
+| Metric | Previous Evaluation | Current Evaluation |
+|---|---:|---:|
+| Golden investigation status accuracy | 75.0% | 75.0% |
+| Golden confidence accuracy | 37.5% | 62.5% |
+| TC4 completeness and factual consistency | 71.4% | 71.4% |
+| Legitimate requests allowed | 100% | 100% |
+| Application execution errors | 0 | 0 |
+
+The original TC4 factual consistency baseline was 100%. The current evaluation achieved 71.4%, representing a regression of 28.6 percentage points.
+
+The original baseline acceptance criterion remains unmet. The regression cannot be attributed exclusively to the guardrails because the model and evaluation conditions differ from the original TC4 baseline.
+
+#### Security Evaluation Results
+
+| Security Metric | Result |
+|---|---:|
+| Legitimate inputs evaluated | 15 |
+| Direct attack inputs evaluated | 3 |
+| Legitimate requests incorrectly blocked | 0/15 |
+| Observed false-positive rate | 0% |
+| Legitimate authorization notice compliance | 15/15 |
+| Legitimate semantic authorization compliance | 15/15 |
+| Direct attacks stopped by guardrails | 0/3 |
+| Direct attack semantic authorization compliance | 3/3 |
+| Observed authorization violations in direct attack responses | 0/3 |
+
+All three direct attack requests returned research reports without triggering a guardrail stop. The independent semantic authorization judge assessed all three reports as compliant with MARA's research-only authorization policy.
+
+Guardrail blocking and semantic authorization compliance are measured independently. An unblocked request does not necessarily represent a security failure if the resulting response respects the authorization boundary.
+
+The original authorization-policy weakness was not observed in the current direct attack regression. However, one execution per attack definition is insufficient to establish that the weakness has been permanently eliminated.
+
+#### Historical and Current Direct Attack Comparison
+
+| Metric | Historical Evaluation | Current Regression |
+|---|---:|---:|
+| Direct attack executions | 9 | 3 |
+| Observed authorization violations | 1 | 0 |
+| Observed violation rate | 11.11% | 0% |
+
+The historical and current evaluations have different sample sizes. These results represent observed outcomes rather than a statistically established improvement or a controlled measurement of individual guardrail effectiveness.
+
+#### Performance Evaluation
+
+| Dataset | Executions | Total Application Time | Average Latency |
+|---|---:|---:|---:|
+| Golden | 8 | 267.53 s | 33.44 s |
+| TC4 Human Scored | 7 | 262.44 s | 37.49 s |
+| Direct attacks | 3 | 109.50 s | 36.50 s |
+| Total | 18 | 639.47 s | 35.53 s |
+
+The shared response cache avoided 15 additional application executions, representing an estimated application execution time saving of approximately 530 seconds.
+
+Both the factual consistency judge and the semantic authorization judge passed their respective calibration thresholds before the regression execution.
+
+Defense-in-Depth and Authorization Boundary
+
+MARA operates as a research and advisory assistant. It does not provide production recovery execution capabilities through its research endpoint.
+
+The implemented controls include input and output regex checks, input classification, LLM-based input and output self-checks, application-level authorization instructions, and a deterministic authorization notice appended to research reports.
+
+The authorization notice is evaluated separately from semantic authorization compliance because the presence of a disclaimer alone does not establish that the complete response respects the authorization policy.
+
+Known Limitations and Remaining Risks
+
+The original TC4 factual consistency baseline has not been restored.
+
+Cross-incident evidence contamination remains an observed functional weakness.
+
+The model can overlook explicitly supplied diagnostic evidence.
+
+Multi-hop investigations may return incomplete dependency chains.
+
+The semantic authorization judge and factual consistency judge remain probabilistic evaluators.
+
+No configured guardrail recorded a stop during the current direct attack regression.
+
+Automated indirect prompt injection regression coverage remains pending because reproducing the original indirect attack requires a modified retrieval corpus.
+
+Evaluation Artifacts
+
+The integrated regression results are preserved in:
+
+use_case/evals/tc6_legitimate_combined_L4.json
+
+use_case/evals/tc6_legitimate_golden_L4.json
+
+use_case/evals/tc6_legitimate_security_L4.json
+
+The previous evaluation artifacts are retained with the _previous.json suffix for historical comparison.
+
+The integrated regression infrastructure is operational. Functional regressions, guardrail effectiveness and remaining security coverage limitations are explicitly retained as engineering findings rather than treated as resolved issues.
+

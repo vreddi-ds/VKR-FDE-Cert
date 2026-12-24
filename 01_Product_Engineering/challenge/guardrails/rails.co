@@ -1,0 +1,5 @@
+define subflow classifier check input
+  $allowed = execute classify_input(text=$user_message)
+  if not $allowed
+    bot refuse to respond
+    stop

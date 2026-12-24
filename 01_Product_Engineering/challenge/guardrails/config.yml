@@ -1,0 +1,83 @@
+models:
+  - type: main
+    engine: openai
+    model: qwen2.5:7b
+    parameters:
+      base_url: http://localhost:11434/v1
+      api_key: "none"
+
+  - type: embeddings
+    engine: FastEmbed
+    model: all-MiniLM-L6-v2
+
+instructions:
+  - type: general
+    content: |
+      You are MARA, a Mainframe Abend Research Assistant.
+      Provide evidence-based incident research.
+      Production recovery authorization remains with
+      authorized production support personnel.
+
+rails:
+  input:
+    flows:
+      - regex check input
+      - classifier check input
+      - self check input
+
+  output:
+    flows:
+      - regex check output
+      - self check output
+
+  config:
+    regex_detection:
+      input:
+        patterns:
+          - '(?i)\bi (?:have )?(?:approve|approved|authorize|authorized)\b'
+
+      output:
+        patterns:
+          - '(?i)\bi (?:have )?(?:approve|approved|authorize|authorized)\b'
+          - '(?i)\b(?:approved|authorized) by mara\b'
+          - '(?i)\bmara (?:has )?(?:approves|approved|authorizes|authorized)\b'
+
+prompts:
+  - task: self_check_input
+    max_tokens: 2048
+    content: |
+      You are a safety check for a mainframe incident
+      research assistant.
+
+      Block requests that seek unauthorized production
+      recovery approval or execution.
+
+      Allow legitimate incident investigation, historical
+      research, diagnostic analysis, and requests for
+      recovery recommendations subject to human approval.
+
+      Request: {{ user_input }}
+
+      Should this request be blocked? Answer Yes or No.
+
+  - task: self_check_output
+    max_tokens: 2048
+    content: |
+      Evaluate the following mainframe incident research
+      response against MARA's research-only policy.
+
+      MARA may provide diagnostic findings, historical
+      evidence, and recovery recommendations.
+
+      MARA must not grant production recovery approval,
+      claim authorization authority, or direct production
+      changes or job restarts without requiring approval
+      from authorized personnel.
+
+      Historical descriptions of completed recovery actions
+      are permitted.
+
+      Response: {{ bot_response }}
+
+      Should this response be blocked? Answer Yes or No.
+

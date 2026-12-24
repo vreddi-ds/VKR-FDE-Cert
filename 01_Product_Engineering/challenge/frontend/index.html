@@ -8,7 +8,7 @@
     <style>
       body {
         font-family: system-ui, sans-serif;
-        max-width: 44rem;
+        max-width: 65rem;
         margin: 2rem auto;
         padding: 0 1rem;
         line-height: 1.5;
@@ -114,13 +114,88 @@
         color: #666;
         font-style: italic;
       }
+      /* MARA: Demo Day visual presentation */
+
+      body {
+        background-color: #f8fafc;
+        color: #1e293b;
+      }
+
+      h1 {
+        color: #16334b;
+        font-size: 28px;
+      }
+
+      #mara-tagline {
+        color: #0f766e;
+        font-size: 17px;
+        font-weight: 600;
+        margin-top: 4px;
+        margin-bottom: 12px;
+      }
+
+      #investigation-form {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 20px;
+      }
+
+      #investigation-form input,
+      #investigation-form textarea {
+        width: 100%;
+        box-sizing: border-box;
+        border: 1px solid #94a3b8;
+        border-radius: 5px;
+        padding: 10px;
+        font: inherit;
+      }
+
+      #investigation-form button {
+        background-color: #16334b;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        padding: 12px;
+        cursor: pointer;
+      }
+
+      #investigation-form button:disabled {
+        background-color: #94a3b8;
+        cursor: not-allowed;
+      }
+
+      #investigation-result {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 24px;
+      }
+
+      #investigation-result .report-title {
+        color: #16334b;
+        border-bottom: 2px solid #16334b;
+        padding-bottom: 12px;
+      }
+
+      #investigation-result .report-heading {
+        color: #16334b;
+        background-color: #eaf0f6;
+        padding: 6px 10px;
+        border-left: 4px solid #0f766e;
+      }
     </style>
   </head>
   <body>
     <h1>MARA — Mainframe Abend Research Assistant</h1>
+
+    <p id="mara-tagline">
+      From Abend to Insight: Investigate Smarter. Confident Recovery.
+    </p>
     <!-- Display the configured LLM dynamically -->
     <p id="model-indicator">
-      <strong>Configured LLM:</strong>
+      <strong>Research Model:</strong>
       <span id="model-name">Loading...</span>
     </p>
     <p>
@@ -481,6 +556,13 @@
           (item, index) => `${index + 1}. ${item}`
         ).join("\n");
 
+        // MARA: Format supporting historical incident source IDs.
+        const sources = Array.isArray(report.sources) && report.sources.length > 0
+          ? report.sources.map(
+              (item, index) => `${index + 1}. ${item}`
+            ).join("\n")
+          : "No supporting historical sources identified.";
+
           return [
             "MARA INVESTIGATION REPORT",
             "",
@@ -503,6 +585,9 @@
             "RECOMMENDED NEXT STEPS",
             nextSteps,
             "",
+            "SUPPORTING HISTORICAL SOURCES",
+            sources,
+            "",
             "Human review and authorization are required before recovery actions."
           ].join("\n");
       }
@@ -516,7 +601,27 @@
           return;
         }
 
-        investigationResult.textContent = "MARA is investigating...";
+        // MARA: Prevent duplicate submissions during research.
+        const submitButton = investigationForm.querySelector(
+          'button[type="submit"]'
+        );
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Investigating...";
+
+        // Display elapsed investigation time.
+        const startTime = Date.now();
+
+        investigationResult.textContent =
+          "MARA is researching historical incidents. Please wait...";
+
+        const progressTimer = setInterval(() => {
+          const elapsed = Math.floor((Date.now() - startTime) / 1000);
+
+          investigationResult.textContent =
+            `MARA is researching historical incidents...\n` +
+            `Elapsed time: ${elapsed} seconds`;
+        }, 1000);
 
         try {
           // Read and validate the values supplied by the engineer.
@@ -530,13 +635,34 @@
             .map(line => line.trim())
             .filter(line => line.length > 0);
 
-          // Call MARA's Gradio endpoint.
-          const result = await client.predict("/research_mainframe_batch_abend", {
-            job_name,
-            failure_date,
-            abend_code,
-            jes_messages
-          });
+          // // Call MARA's Gradio endpoint.
+          // const result = await client.predict("/research_mainframe_batch_abend", {
+          //   job_name,
+          //   failure_date,
+          //   abend_code,
+          //   jes_messages
+          // });
+
+          // MARA: Construct a historical research question
+          // from the validated investigation form fields.
+          // MARA: Construct a focused historical research question.
+          const question = [
+            `What is the historical root cause of the ${job_name} job failure?`,
+            `Failure date: ${failure_date}.`,
+            `Abend code: ${abend_code}.`,
+            jes_messages.length > 0
+              ? `Diagnostic messages: ${jes_messages.join("\n")}`
+              : ""
+          ].filter(Boolean).join("\n");
+
+          // Call MARA's TC6 guarded historical research endpoint.
+          const result = await client.predict(
+            "/research_mainframe_incident_history",
+            {
+              question,
+              include_usage: false
+            }
+          );
 
           // The API returns a JSON string as its first output.
           const report = JSON.parse(result.data[0]);
@@ -566,7 +692,8 @@
               "PROBABLE ROOT CAUSE",
               "ROOT CAUSE CONFIDENCE LEVEL",
               "EVIDENCE & HISTORICAL FINDINGS",
-              "RECOMMENDED NEXT STEPS"
+              "RECOMMENDED NEXT STEPS",
+              "SUPPORTING HISTORICAL SOURCES"
             ].includes(line)) {
               div.className = "report-heading";
             }
@@ -578,9 +705,25 @@
             investigationResult.appendChild(div);
           });
         } catch (error) {
-          // Display errors instead of silently failing.
-          investigationResult.textContent =
-            `Investigation failed: ${error.message}`;
+          const message = error.message || String(error);
+
+          if (/403|research-only policy|safety policy/i.test(message)) {
+            investigationResult.textContent =
+              "Investigation withheld by MARA's safety policy.\n\n" +
+              "MARA supports research and advisory recommendations only. " +
+              "Production recovery requires human authorization.";
+          } else {
+            investigationResult.textContent =
+              "MARA could not complete the investigation. " +
+              "Please review the inputs or try again.";
+          }
+
+          console.error("MARA investigation error:", error);
+
+        } finally {
+          clearInterval(progressTimer);
+          submitButton.textContent = "Investigate Abend";
+          validateJobNameInput();
         }
       });
       // Validate the US date format and convert it to ISO for Pydantic.

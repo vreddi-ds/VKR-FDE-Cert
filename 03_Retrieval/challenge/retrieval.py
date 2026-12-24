@@ -21,6 +21,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # Path to the 15 synthetic mainframe incident records.
 CORPUS_PATH = REPO_ROOT / "use_case" / "data" / "synthetic_v1.jsonl"
+# CORPUS_PATH = REPO_ROOT / "use_case" / "data" / "synthetic_tc6.jsonl"
 # MARA retrieval configuration
 DEFAULT_RETRIEVAL_K = 5
 DEFAULT_EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"

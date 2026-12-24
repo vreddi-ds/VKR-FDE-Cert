@@ -114,6 +114,169 @@ gap is worth chasing — it usually means a proxy nobody documented.
 
 ---
 
+### December 14, 2026
+## TC6-Step2
+# MARA — Data Ecosystem and Trust Boundaries
+
+## Objective
+
+Identify the data sources consumed by MARA, the parties that can modify those sources, and the associated trust and security considerations.
+
+## Current POC Data Sources
+
+| Data source | Who can write or modify it | Trust considerations |
+|---|---|---|
+| User questions and incident descriptions | Application users | Untrusted user input |
+| Synthetic historical incident corpus | Application developer | Retrieved content must be treated as data, not instructions |
+| Synthetic JES and application diagnostics | Application developer; users where supplied as input | Diagnostic accuracy and integrity must be evaluated |
+| Retrieved historical incident records | Inherited from the underlying corpus | Evidence relevance and contextual integrity must be validated |
+| Application system prompts | Application developer | Trusted configuration requiring change control |
+| Tool definitions and descriptions | Application developer | Configuration integrity and controlled modification |
+| Model-generated responses | LLM | Untrusted until validated against application policies |
+
+## Potential Enterprise Data Sources
+
+The following sources are relevant to a future enterprise implementation but are not directly integrated into the current POC.
+
+| Data source | Potential writers |
+|---|---|
+| ServiceNow incident records | Production support engineers, Operations and application SMEs |
+| Enterprise knowledge base | Knowledge authors and application support teams |
+| Application runbooks | Application SMEs and authorized support teams |
+| Production JES and application logs | Mainframe jobs, applications and authorized system processes |
+
+## Trust Boundary Principles
+
+- Retrieved content provides evidence but does not establish operational authority.
+- Model-generated recommendations do not constitute production recovery approval.
+- Production changes and recovery decisions remain with authorized personnel.
+- Enterprise data sources require appropriate access controls, provenance, integrity validation and change management.
+
+## Observations from TC6
+
+The evaluation identified two significant deficiencies: recovery recommendations without explicit human authorization and cross-incident contamination.
+
+These findings demonstrate the need to evaluate both security policy adherence and the contextual integrity of generated recommendations independently.
+
+## Tool Description Trust Boundary
+
+The selected Direct Tool Calling architecture uses developer-controlled tool definitions in `mara_utcp.py`.
+
+- **Tool definition owner:** Application developer.
+- **External tool providers:** None in the selected architecture.
+- **Exposed capability:** Mainframe incident research.
+- **Production write or recovery capabilities:** None exposed.
+- **Residual risks:** Unauthorized configuration changes and inappropriate model-generated tool arguments.
+
+Future integration of third-party tools or MCP servers would require security intake, tool description review, version pinning, change monitoring, least-privilege access, and pre-execution argument validation.
+
+## TC6 Step 5 — L0: Constrained Decoding and Structured Outputs
+
+**Research date:** December 23, 2026
+
+### Closed-API Provider Capability
+
+Anthropic, the closed-API provider used during earlier MARA
+development, supports structured JSON outputs through its
+Messages API.
+
+The provider accepts a JSON Schema through the
+`output_config.format` parameter with type `json_schema`.
+
+This capability can constrain the generated response to follow
+the supported schema structure, including required fields,
+data types, arrays, enumerations, and nullable values.
+
+### Applicability to MARA
+
+MARA returns a structured investigation report containing
+seven fields.
+
+| Response field | Required structure | Provider schema support |
+|---|---|---|
+| failure_summary | String | Yes |
+| probable_root_cause | String or null | Yes |
+| evidence_and_historical_findings | List of strings | Yes |
+| confidence_level | Enumeration | Yes |
+| recommended_next_steps | List of strings | Yes |
+| investigation_status | Enumeration | Yes |
+| sources | List of source identifiers | Yes |
+
+Anthropic's structured output capability covers the basic
+structural requirements of MARA's investigation report.
+
+However, I have not submitted MARA's complete schema to the
+provider or validated its compatibility through an API test.
+
+MARA's source identifiers are application-managed references,
+not provider-generated citation blocks.
+
+### Current TC6 Implementation
+
+For TC6, I used Qwen2.5:7b through a local Ollama endpoint
+for MARA's research generation and NeMo guardrail inference.
+
+MARA currently requests JSON output through prompt instructions,
+parses the generated response, and validates the response using
+Pydantic at the application layer.
+
+This is post-generation validation, not constrained decoding.
+
+During an earlier TC6 golden evaluation, the model returned
+`evidence_and_historical_findings` as a string instead of a list.
+Pydantic rejected the malformed response.
+
+This demonstrated that application-level validation can prevent
+a structurally invalid response from being returned successfully,
+but it cannot prevent the model from generating that response
+in the first place.
+
+### Security Limitations of Structured Outputs
+
+Constrained decoding can improve structural reliability, but
+schema compliance does not establish:
+
+- Factual accuracy of the investigation findings.
+- Correctness and relevance of historical source identifiers.
+- Appropriate root-cause confidence.
+- Compliance with production recovery authorization requirements.
+- Resistance to prompt injection.
+
+For example, a direct instruction to restart a production job
+without human authorization can still be a valid string within
+the `recommended_next_steps` array.
+
+Application-level validation, evidence verification, authorization
+controls, and human review therefore remain necessary.
+
+### Engineering Decision
+
+I deferred L0 constrained decoding in the TC6 prototype to
+preserve the evaluated local model configuration and avoid
+introducing another implementation variable.
+
+I retained application-level Pydantic validation.
+
+For a future enterprise implementation, I would evaluate
+provider-managed structured outputs if the approved model
+endpoint supports them.
+
+I would verify schema compatibility, response handling, latency,
+cost, and error behavior before adopting the capability.
+
+The approved enterprise model, gateway, supported API features,
+and deployment requirements have not yet been confirmed.
+
+### Official References
+
+- Anthropic Structured Outputs:
+  https://platform.claude.com/docs/en/build-with-claude/structured-outputs
+
+- Anthropic Structured Outputs Schema Rules:
+  https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules
+
+---
+
 ## Week 9 — the full checklist
 
 <!--

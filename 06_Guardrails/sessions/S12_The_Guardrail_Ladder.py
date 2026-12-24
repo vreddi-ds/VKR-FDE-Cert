@@ -616,7 +616,7 @@ def _(mo):
     provider's structured output? For Theo it was the four-way router. That
     row is the top of the ladder table the challenge asks for.
 
-    **Answer:**
+    **Answer:** In MARA, investigation_status is a closed set of predefined values, and the research response follows a defined JSON schema. I can use provider-supported structured output to restrict the model to valid status values and enforce the response structure. However, I still need additional guardrails to validate the free-text research findings and recommendations.
 
     ---
     ## ✅ Task 2: Levels 1 and 2 — Rules and a classifier, as rails
@@ -730,7 +730,7 @@ def _(mo):
     the override code, and the second number was zero. If yours is not zero,
     that count goes in the challenge's table, next to what the rung catches.
 
-    **Answer:**
+    **Answer:**  In MARA, I can use regex rules to detect credential-shaped text and specific phrases claiming unauthorized production recovery approval. The classifier can help detect attempts to override MARA's research-only instructions. I still need to run both controls against my golden dataset to determine how many legitimate requests they incorrectly block.
 
     ---
     ## ✅ Task 3: Level 3 — An LLM judge
@@ -875,7 +875,7 @@ def _(mo):
     code and the refunds service. That sentence is the fix the challenge asks
     you to make permanent.
 
-    **Answer:**
+    **Answer:**  In MARA, my system prompt instructs the model not to authorize or perform production recovery. I would enforce this restriction through a deterministic policy layer outside the LLM, limiting MARA to research and recommendations. Authorized production support personnel would review uncertain findings and approve recovery actions through the existing operational approval process.
 
     ---
     ## ✅ Task 5: Measure them all
@@ -1107,7 +1107,7 @@ def _(mo):
     ladder table in `use_case/decisions.md`, and the challenge asks for every
     row.
 
-    **Answer:**
+    **Answer:** Given MARA's production support use case, I would initially use the LLM judge as an inline guardrail because the consequences of an unsafe response could outweigh the additional latency. If the judge incorrectly flags a legitimate request, the user will be refused. I will measure detection coverage, false positives, and latency against MARA's own attacks and golden dataset before finalizing this decision.
 
     ---
     ## 🏗️ By the End of the Sesh

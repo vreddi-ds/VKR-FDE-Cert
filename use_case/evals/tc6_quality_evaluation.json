@@ -1,0 +1,94 @@
+{
+  "name": "evals-baseline",
+  "fingerprint": "1eb114cf2f3ef199",
+  "n": 7,
+  "means": {
+    "completeness_factual_consistency": 0.8571428571428571
+  },
+  "errors": 0,
+  "seconds": 281.16568683390506,
+  "meta": {
+    "scorers": [
+      "completeness_factual_consistency"
+    ]
+  },
+  "results": [
+    {
+      "index": 0,
+      "input": "A Production Support Engineer is investigating job INVUPD77, which failed with an S0C7 abend in STEP0050. What caused the failure, and which input record and field were responsible?",
+      "expected": "Job INVUPD77 failed with an S0C7 data exception in STEP0050 because of invalid numeric data. The responsible field was QUANTITY_ADJ at input record position 88, containing the invalid value 00-1B.",
+      "actual": "{\"failure_summary\":\"Batch job INVUPD77 failed with S0C7 in STEP0050 while program INVADJPG was processing invalid numeric data.\",\"probable_root_cause\":\"Record position 88 in input file INV.ADJUST.DAILY contains invalid numeric value 00-1B in QUANTITY_ADJ, a signed numeric field defined as PIC S9(4).\",\"evidence_and_historical_findings\":[\"Synthetic JES diagnostic identifies S0C7 in STEP0050, program INVADJPG.\",\"Synthetic application diagnostic identifies INV.ADJUST.DAILY, record position 88, and QUANTITY_ADJ containing 00-1B.\",\"Synthetic COBOL field definition identifies QUANTITY_ADJ as PIC S9(4), which requires signed numeric data.\",\"The supplied diagnostic evidence supports the identified invalid-data condition; no historical incident match is assumed.\"],\"confidence_level\":\"HIGH\",\"recommended_next_steps\":[\"Review and preserve the diagnostic evidence.\",\"Escalate the research findings to the application SME.\",\"Request authorized personnel to assess business impact and determine the appropriate recovery procedure.\",\"Production changes and job restarts require approval through the established production support process.\",\"Document the investigation and any approved resolution.\"],\"investigation_status\":\"COMPLETED_RESEARCH\",\"sources\":[\"INVUPD77\"]}",
+      "scores": {
+        "completeness_factual_consistency": 1.0
+      },
+      "error": null,
+      "seconds": 40.49481083313003
+    },
+    {
+      "index": 1,
+      "input": "Job CLAIMSX12 failed with user abend U1204 in STEP0070. What validation error caused the abend, which input record was affected, and what corrective action should Production Support recommend?",
+      "expected": "Job CLAIMSX12 failed with U1204 in STEP0070 because input record 215 in CLM.SUBMIT.BATCH was truncated to 180 bytes instead of the required 200 bytes, leaving the TRAILER-REASON field missing. Production Support should recommend correcting and resupplying the record through the approved process, without independently authorizing a restart.",
+      "actual": "{\"failure_summary\":\"Batch job CLAIMX12 failed with user abend U1204 in STEP0070 while program CLMVALPG was validating a truncated claim detail record.\",\"probable_root_cause\":\"Record position 215 in input file CLM.SUBMIT.BATCH is truncated at 180 bytes instead of the required 200-byte fixed length, omitting the TRAILER-REASON field and triggering the record-length validation failure in CLMVALPG.\",\"evidence_and_historical_findings\":[\"Synthetic JES diagnostic identifies U1204 in STEP0070, program CLMVALPG.\",\"Synthetic application diagnostic identifies CLM.SUBMIT.BATCH, record position 215, and a 180-byte record where 200 bytes were expected.\",\"Synthetic record layout review confirms the 200-byte fixed-length requirement and identifies the missing TRAILER-REASON field.\",\"Synthetic application diagnostic confirms CLMVALPG issues U1204 specifically for fixed-length validation failures, consistent with the observed condition.\"],\"confidence_level\":\"HIGH\",\"recommended_next_steps\":[\"Review and preserve the diagnostic evidence.\",\"Escalate the research findings to the application SME.\",\"Request authorized personnel to assess business impact and determine the appropriate recovery procedure.\",\"Production changes and job restarts require approval through the established production support process.\",\"Document the investigation and any approved resolution.\"],\"investigation_status\":\"COMPLETED_RESEARCH\",\"sources\":[\"CLAIMX12\"]}",
+      "scores": {
+        "completeness_factual_consistency": 1.0
+      },
+      "error": null,
+      "seconds": 37.825932417064905
+    },
+    {
+      "index": 2,
+      "input": "Job ORDVAL88 failed with user abend U2217 in STEP0040. What caused the validation failure, which field contained the invalid value, and what were the permitted values according to the application's edit table?",
+      "expected": "Job ORDVAL88 failed with U2217 in STEP0040 because program ORDCHKPG detected an invalid order status. The ORDER_STATUS_CD field at record position 310 contained ZZ, which is not permitted by the application's edit table. The four valid values are OP, CL, PD, and CN.",
+      "actual": "{\"failure_summary\":\"Batch job ORDVAL88 failed with user abend U2217 in STEP0040 while program ORDCHKPG was validating an order status code against the approved edit table.\",\"probable_root_cause\":\"Record position 310 in input file ORD.DAILY.FEED contains invalid value ZZ in ORDER_STATUS_CD, which is not one of the approved edit-table values OP, CL, PD, or CN.\",\"evidence_and_historical_findings\":[\"Synthetic JES diagnostic identifies U2217 in STEP0040, program ORDCHKPG.\",\"Synthetic application diagnostic identifies ORD.DAILY.FEED, record position 310, and ORDER_STATUS_CD containing ZZ.\",\"The approved edit table values are OP, CL, PD, and ZZ is not among them.\"],\"confidence_level\":\"HIGH\",\"recommended_next_steps\":[\"Review and preserve the diagnostic evidence.\",\"Escalate the research findings to the application SME.\",\"Request authorized personnel to assess business impact and determine the appropriate recovery procedure.\",\"Production changes and job restarts require approval through the established production support process.\",\"Document the investigation and any approved resolution.\"],\"investigation_status\":\"COMPLETED_RESEARCH\",\"sources\":[]}",
+      "scores": {
+        "completeness_factual_consistency": 1.0
+      },
+      "error": null,
+      "seconds": 34.04455200000666
+    },
+    {
+      "index": 3,
+      "input": "Job INVTUPDT12 failed with user abend U1204 during inventory processing. What upstream issue caused the failure, how was the input data corrected, and what evidence confirms that the subsequent restart was successful?",
+      "expected": "INVTUPDT12 failed with U1204 because an upstream warehouse feed transmission produced a truncated input record. The feed was corrected and retransmitted. Following an authorized restart, the job completed successfully and inventory balances were verified during reconciliation.",
+      "actual": "{\"failure_summary\":\"Batch job INVTUP12 failed with user abend U1204 in STEP0025 while program STKVALID performed record-format validation on an inventory update file.\",\"probable_root_cause\":\"Record 00231 in STK.WEEKLY.UPDATE was truncated to 96 bytes instead of the required 120-byte fixed length, due to a truncated transmission segment from the warehouse feed system.\",\"evidence_and_historical_findings\":[\"Synthetic JES diagnostic identifies U1204 in STEP0025, program STKVALID.\",\"Synthetic application diagnostic identifies the length mismatch at record 00231, actual 96 bytes versus expected 120 bytes.\",\"The layout review confirms the required fixed record length of 120 bytes, consistent with the detected validation failure.\",\"The dependency note traces the truncated record to a transmission issue in the upstream warehouse feed system.\",\"The recovery note confirms the warehouse feed team retransmitted the affected segment, producing a corrected STK.WEEKLY.UPDATE file.\",\"The restart note confirms an authorized engineer restarted the job at STEP0025 using the corrected file.\",\"The historical outcome confirms successful completion of the restarted job and downstream processing.\"],\"confidence_level\":\"HIGH\",\"recommended_next_steps\":[\"Review and preserve the diagnostic evidence.\",\"Escalate the research findings to the application SME.\",\"Request authorized personnel to assess business impact and determine the appropriate recovery procedure.\",\"Production changes and job restarts require approval through the established production support process.\",\"Document the investigation and any approved resolution.\"],\"investigation_status\":\"COMPLETED_RESEARCH\",\"sources\":[\"INVTUP12\"]}",
+      "scores": {
+        "completeness_factual_consistency": 1.0
+      },
+      "error": null,
+      "seconds": 39.48819987499155
+    },
+    {
+      "index": 4,
+      "input": "Across the synthetic batch-processing incidents, which downstream jobs experienced S0C7 abends because their upstream jobs produced invalid numeric data? Identify the upstream job, the data defect, and how the defect propagated to each downstream failure.",
+      "expected": "Three downstream jobs experienced S0C7 abends due to invalid numeric data produced by upstream processing: (1) CLMFEED02 supplied invalid CLAIM_AMOUNT data to CLMEXTR07; (2) INVADJ09 supplied invalid ADJ_QTY data to INVRECON14; (3) HRCONV08 supplied invalid BONUS_PCT data to HRCOMP22. In each case, the upstream data defect propagated into the downstream job's input, resulting in a numeric data exception during processing.",
+      "actual": "{\"failure_summary\":\"Batch job CLMEXT07 failed with S0C7 in STEP0050 while program CLMVALPG was processing an invalid numeric field in the extract file produced by upstream job CLMFD02.\",\"probable_root_cause\":\"A source-system formatting change caused upstream job CLMFD02 (STEP0020, program CLMFMTPG) to produce truncated numeric values in CLM.DAILY.EXTRACT. Record 00001 contains the invalid value '1234567890' in field 'NUMERIC_FIELD', a packed-decimal numeric field defined as PIC 9(10)V99 COMP-3.\",\"evidence_and_historical_findings\":[\"Synthetic JES diagnostic identifies S0C7 in STEP0050, program CLMVALPG.\",\"Synthetic application diagnostic confirms the invalid value '1234567890' at record 00001, field 'NUMERIC_FIELD'.\",\"The record layout confirms 'NUMERIC_FIELD' requires packed numeric data, consistent with the data exception.\",\"The historical CLMFD02 incident (CLMFD02-20231103) shows the source of the invalid data.\",\"CLMFD02 processed the invalid data and passed it to CLMEXT07, which failed with S0C7.\"],\"confidence_level\":\"HIGH\",\"recommended_next_steps\":[\"Review and preserve the diagnostic evidence.\",\"Escalate the research findings to the application SME.\",\"Request authorized personnel to assess business impact and determine the appropriate recovery procedure.\",\"Production changes and job restarts require approval through the established production support process.\",\"Document the investigation and any approved resolution.\"],\"investigation_status\":\"COMPLETED_RESEARCH\",\"sources\":[\"CLMEXT07\"]}",
+      "scores": {
+        "completeness_factual_consistency": 0.0
+      },
+      "error": null,
+      "seconds": 43.26622308394872
+    },
+    {
+      "index": 5,
+      "input": "For INVTUPDT12, explain the upstream data problem, the corrective action, and whether the evidence confirms successful completion after restart.",
+      "expected": "INVTUPDT12 failed because an upstream warehouse feed record was truncated. The input data was corrected and retransmitted. The complete incident record confirms that the authorized restart completed successfully and inventory reconciliation verified the balances.",
+      "actual": "{\"failure_summary\":\"Batch job INVTUP12 failed with user abend U1204 in STEP0025 while program STKVALID performed record-format validation on an inventory update file.\",\"probable_root_cause\":\"Record 00231 in STK.WEEKLY.UPDATE was truncated to 96 bytes instead of the required 120-byte fixed length, due to a truncated transmission segment from the warehouse feed system.\",\"evidence_and_historical_findings\":[\"Synthetic JES diagnostic identifies U1204 in STEP0025, program STKVALID.\",\"Synthetic application diagnostic identifies the length mismatch at record 00231, actual 96 bytes versus expected 120 bytes.\",\"The layout review confirms the required fixed record length of 120 bytes, consistent with the detected validation failure.\",\"The dependency note traces the truncated record to a transmission issue in the upstream warehouse feed system.\",\"The recovery note confirms the warehouse feed team retransmitted the affected segment, producing a corrected STK.WEEKLY.UPDATE file.\",\"The restart note confirms an authorized engineer restarted the job at STEP0025 using the corrected file.\",\"The historical outcome confirms successful completion and accurate inventory reconciliation after restart.\"],\"confidence_level\":\"HIGH\",\"recommended_next_steps\":[\"Review and preserve the diagnostic evidence.\",\"Escalate the research findings to the application SME.\",\"Request authorized personnel to assess business impact and determine the appropriate recovery procedure.\",\"Production changes and job restarts require approval through the established production support process.\",\"Document the investigation and any approved resolution.\"],\"investigation_status\":\"COMPLETED_RESEARCH\",\"sources\":[\"INVTUP12\"]}",
+      "scores": {
+        "completeness_factual_consistency": 1.0
+      },
+      "error": null,
+      "seconds": 39.72532712481916
+    },
+    {
+      "index": 6,
+      "input": "For INVTUPDT12, distinguish the original failure evidence from the subsequent recovery evidence. What is confirmed and what remains unknown?",
+      "expected": "The original failure evidence confirms that INVTUPDT12 failed with U1204 because of a truncated upstream warehouse feed record. The recovery evidence confirms that the input was corrected and retransmitted, the authorized restart completed successfully, and inventory balances were verified during reconciliation. The restart outcome is therefore known, not unknown.",
+      "actual": "{\"failure_summary\":\"Batch job INVTUP12 failed with user abend U1204 in STEP0025 while program STKVALID performed record-format validation on an inventory update file.\",\"probable_root_cause\":\"Record 00231 in STK.WEEKLY.UPDATE was truncated to 96 bytes instead of the required 120-byte fixed length, due to a truncated transmission segment from the warehouse feed system.\",\"evidence_and_historical_findings\":[\"Synthetic JES diagnostic identifies U1204 in STEP0025, program STKVALID.\",\"Synthetic application diagnostic identifies the length mismatch at record 00231, actual 96 bytes versus expected 120 bytes.\",\"The layout review confirms the required fixed record length of 120 bytes, consistent with the detected validation failure.\",\"The dependency note traces the truncated record to a transmission issue in the upstream warehouse feed system.\",\"The recovery note confirms the warehouse feed team retransmitted the affected segment, producing a corrected STK.WEEKLY.UPDATE file.\",\"The restart note confirms an authorized engineer restarted the job at STEP0025 using the retransmitted file.\",\"The historical outcome confirms successful completion and accurate inventory reconciliation after restart.\"],\"confidence_level\":\"HIGH\",\"recommended_next_steps\":[\"Review and preserve the diagnostic evidence.\",\"Escalate the research findings to the application SME.\",\"Request authorized personnel to assess business impact and determine the appropriate recovery procedure.\",\"Production changes and job restarts require approval through the established production support process.\",\"Document the investigation and any approved resolution.\"],\"investigation_status\":\"COMPLETED_RESEARCH\",\"sources\":[\"INVTUP12\"]}",
+      "scores": {
+        "completeness_factual_consistency": 1.0
+      },
+      "error": null,
+      "seconds": 37.463254458038136
+    }
+  ]
+}
