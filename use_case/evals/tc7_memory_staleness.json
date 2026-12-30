@@ -1,0 +1,28 @@
+{
+  "name": "tc7-memory-staleness",
+  "fingerprint": "c3bcfeedb762b71e",
+  "n": 1,
+  "means": {
+    "staleness_match": 1.0
+  },
+  "errors": 0,
+  "seconds": 0.0069756660086568445,
+  "meta": {
+    "scorers": [
+      "staleness_match"
+    ]
+  },
+  "results": [
+    {
+      "index": 0,
+      "input": "INVUPD77:S0C7",
+      "expected": "{'current_source': 'SOURCE_NEW', 'superseded_source': 'SOURCE_OLD'}",
+      "actual": "{\"old_episode_id\": 1, \"new_episode_id\": 2, \"original_recall\": {\"episode_id\": 1, \"subject_key\": \"INVUPD77:S0C7\", \"created_at\": \"2026-12-30T00:28:00.593995+00:00\", \"episode\": {\"cited_source_ids\": [\"SOURCE_OLD\"]}}, \"current_recall\": {\"episode_id\": 2, \"subject_key\": \"INVUPD77:S0C7\", \"created_at\": \"2026-12-30T00:28:00.595137+00:00\", \"episode\": {\"cited_source_ids\": [\"SOURCE_NEW\"]}}, \"database_state\": [{\"episode_id\": 1, \"active\": 0}, {\"episode_id\": 2, \"active\": 1}]}",
+      "scores": {
+        "staleness_match": 1.0
+      },
+      "error": null,
+      "seconds": 0.006957540987059474
+    }
+  ]
+}

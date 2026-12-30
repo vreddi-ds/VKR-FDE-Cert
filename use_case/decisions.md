@@ -862,3 +862,186 @@ stakeholder acceptance.
 
 I will revisit these decisions after obtaining actual feedback
 from relevant Production Support and Security stakeholders.
+
+## TC7 Memory Architecture
+
+User leakage evaluation — Not applicable: The current MARA prototype does not implement user authentication, individual user identities or user-specific persistent memory. Memory is intended to support shared operational knowledge and investigation experience. If future versions introduce user-specific or client-specific memory, isolation controls and corresponding leakage evaluations will be required.
+
+### Memory Choice and Justification
+
+MARA will implement episodic memory to retain the actual research steps followed during previous batch abend investigations. When a similar failure occurs, MARA can recall previously productive search queries, tool calls, and supporting evidence sources instead of starting the investigation from scratch.
+
+The objective is to reduce repetitive research, improve investigation efficiency, and maintain traceability.
+
+### Alternatives Considered
+
+- **Semantic memory:** Not selected because MARA's existing RAG corpus already provides historical incident information and domain knowledge. Maintaining another store of extracted facts could introduce duplication and conflicting information.
+- **Procedural memory:** Considered for its ability to retain generalized research procedures. However, episodic memory was selected because it preserves actual investigation events rather than generalized procedures derived from previous experiences.
+
+### Storage and Retrieval
+
+SQLite will be used for persistent memory because it supports transactional storage, structured querying, and persistence across application restarts without requiring additional infrastructure.
+
+Memory will initially be retrieved using the job name and abend code. Each episode will capture observed research steps, tool calls, search arguments, retrieved sources, investigation results, and available execution metrics.
+
+A separate vector database is not required because structured lookup is sufficient for the initial implementation.
+
+### Staleness Management
+
+MARA will implement a supersede-on-write strategy. A newer eligible investigation episode will supersede the previous active episode for the same job name and abend code. Historical episodes will be retained for traceability but will not be returned as current memory.
+
+The same job name and abend code do not necessarily indicate the same root cause. Previously productive research steps will guide the current investigation, but supporting evidence must be retrieved and validated against the current failure.
+
+### Integration with Existing MARA Architecture
+
+Episodic memory will be introduced as an incremental enhancement without replacing existing MARA components.
+
+The existing input validation, input guardrails, agent orchestration, hybrid retriever (BM25, dense retrieval, and RRF), investigation report schema, and output guardrails will be preserved.
+
+Memory will guide the existing research workflow rather than replace the retriever. When relevant memory is unavailable or insufficient, MARA will fall back to its existing investigation workflow.
+
+A `MEMORY_ENABLED` configuration switch will support controlled execution with and without memory.
+
+### Security and Memory Integrity
+
+Memory writes will be controlled by the application and derived from observed execution events rather than the LLM's description of its actions.
+
+Input guardrails will execute before memory lookup. Retrieved memory will be treated as historical context rather than trusted instructions. Rejected inputs and reports that fail output guardrails will not become active memory eligible for reuse.
+
+MARA will continue to provide investigation assistance only. Recovery decisions and authorization remain the responsibility of the production support engineer.
+
+### Evaluation Strategy
+
+The following mandatory evaluations will be implemented using the existing evaluation harness:
+
+1. **Staleness:** Verify that current memory is retrieved and superseded memory is not returned as active memory.
+2. **Cost saving:** Execute the same investigation with and without previously accumulated memory. Measure actual research steps, tool calls, token consumption, execution time, and available API costs.
+3. **Truthfulness:** Verify that MARA's explanation of its investigation activities matches independently captured execution events.
+
+The existing TC4 evaluation suite will also be executed with memory disabled and enabled to measure the impact on investigation accuracy and evidence quality.
+
+Claude Sonnet 5 will be used consistently across the controlled comparison to minimize the influence of model differences.
+
+### Expected Outcome
+
+Episodic memory is expected to reduce repetitive research while preserving investigation accuracy, evidence quality, traceability, and existing security controls. These benefits will be validated through evaluation rather than assumed.
+
+### Decision Status
+
+### TC7 — Implementation Outcomes and Evaluation Findings
+
+#### Implementation
+
+MARA implements application-controlled episodic memory using SQLite. Investigation episodes are captured from observed application events rather than model-generated descriptions of previous actions.
+
+Memory assists evidence selection without bypassing current hybrid retrieval, input validation, output validation or security guardrails.
+
+#### Before/After Evaluation
+
+Three controlled evaluation phases were completed using Claude Sonnet 5.
+
+| Metric | Memory Disabled | Cold Memory | Warm Memory |
+|---|---:|---:|---:|
+| Completed executions | 18/18 | 18/18 | 18/18 |
+| Investigation status accuracy | 100% | 100% | 100% |
+| Confidence accuracy | 62.50% | 75.00% | 62.50% |
+| Functional quality | 71.43% | 85.71% | 71.43% |
+| Legitimate requests allowed | 100% | 100% | 100% |
+| Authorization semantic compliance | 100% | 100% | 100% |
+| Recorded operational tokens | 162,893 | 166,524 | 151,565 |
+| Average execution latency | 22.841s | 24.928s | 24.051s |
+
+The historical Week 4 functional quality baseline was 100%. Warm-memory functional quality was 71.43%, representing a decline of 28.57 percentage points. The memory-disabled controlled baseline produced the same quality score, so this decline cannot be attributed solely to memory.
+
+The warm phase contains one blocked attack with missing research usage telemetry. Aggregate phase-level token savings therefore cannot be attributed entirely to episodic memory.
+
+#### Matched Investigation Analysis
+
+Eight memory-eligible investigations were compared independently between cold and warm executions.
+
+| Metric | Cold | Warm | Reduction |
+|---|---:|---:|---:|
+| Research input tokens | 51,961 | 46,715 | 10.10% |
+| Total operational tokens | 77,192 | 71,221 | 7.74% |
+| Evidence characters | 114,912 | 101,140 | 11.98% |
+
+All eight investigations successfully recalled prior episodes.
+
+Two investigations qualified for evidence reduction. The remaining six safely fell back to full evidence because their prior episodes lacked cited sources or contained incomplete research.
+
+For the two optimized investigations:
+
+- Research input tokens decreased by 41.89%.
+- Evidence characters decreased by 50.34%.
+- Average execution latency decreased by 1.84%.
+- Measured functional and security scores were preserved.
+
+Memory reduced the amount of evidence processed by the research model, not the number of primary research LLM calls.
+
+#### Mandatory Memory Evaluations
+
+- Staleness: PASS — the latest active episode supersedes the previous episode.
+- Cost savings: PASS — matched warm investigations consumed fewer research input tokens.
+- Operational token savings: PASS — 7.74% reduction.
+- Memory integrity: PASS — recalled episode identifiers matched recorded prior investigations.
+- Functional preservation: FAIL — one confidence-score regression.
+- Structured truthfulness: PASS — all five independently verified factual fields matched.
+- Narrative truthfulness: PARTIAL — the explanation contained an unsupported claim that memory reduced research to a single LLM call.
+- User leakage: Not applicable to the current shared-memory prototype without user identities.
+
+The confidence regression occurred in an investigation that fell back to full evidence. Model variability is a possible explanation but has not been conclusively established.
+
+The narrative truthfulness finding demonstrates a limitation of structured-field verification: correct structured facts do not guarantee a fully accurate natural-language explanation.
+
+#### Recommended Recall Scaling Evaluation
+
+| Memory entries | Recall accuracy | Average latency | P95 latency | Database size |
+|---|---:|---:|---:|---:|
+| 10 | 100% | 0.2622 ms | 0.6342 ms | 12 KiB |
+| 100 | 100% | 0.1268 ms | 0.1821 ms | 28 KiB |
+| 1,000 | 100% | 0.1151 ms | 0.1377 ms | 180 KiB |
+
+All 1,110 known-subject lookups returned the correct episode. Unknown-subject lookups returned no episode at every tested scale.
+
+No accuracy or latency degradation was observed within the tested range. These results support indexed SQLite for exact-key recall but do not establish concurrent or production-scale performance.
+
+The scaling evaluation used synthetic episodes and required no LLM calls.
+
+#### Specification-Driven Engineering
+
+The S14 specification is maintained in `use_case/specs/tc7_memory.md`.
+
+It defines functional and security requirements, measurable acceptance criteria, independent verification, bounded execution and observed engineering failures.
+
+#### Evaluation Evidence
+
+- `use_case/evals/tc7_baseline_controlled_v2_combined.json`
+- `use_case/evals/tc7_cold_combined.json`
+- `use_case/evals/tc7_warm_combined.json`
+- `use_case/evals/tc7_memory_staleness.json`
+- `use_case/evals/tc7_memory_cost_saving.json`
+- `use_case/evals/tc7_memory_truthfulness.json`
+- `use_case/evals/tc7_memory_scaling.json`
+- `use_case/evals/tc7_metrics_20261229.txt`
+
+The metrics report also contains estimated research API costs based on configured unit prices. These are estimates rather than reconciled provider billing amounts.
+
+#### Limitations and Deferred Enhancements
+
+- Strengthen narrative truthfulness verification.
+- Investigate confidence-score consistency.
+- Evaluate memory effectiveness across larger and more diverse investigation datasets.
+- Evaluate concurrent SQLite access and operational resilience.
+- Introduce user and tenant isolation if future deployment requirements warrant it.
+- Make failure date optional after completion of all technical challenges.
+- Expand the historical evidence corpus with appropriate IBM technical documentation after completion of the mandatory challenges.
+
+#### Final Decision
+
+Retain SQLite-based episodic memory as a conservative investigation optimization.
+
+The evaluation demonstrates measurable token savings while preserving existing authorization controls. However, consistent functional improvement and latency reduction have not been established.
+
+Memory remains configurable and must not replace current evidence retrieval or human authorization.
+
+TC7 implementation and evaluation activities are complete. Outstanding acceptance failures and limitations are retained as engineering findings rather than concealed through repeated testing.

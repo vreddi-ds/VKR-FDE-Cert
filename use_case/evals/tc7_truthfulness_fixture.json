@@ -1,0 +1,32 @@
+{
+  "episode_id": 9,
+  "subject_key": "PAYPST21:S0C7",
+  "episode": {
+    "diagnostic_signature": "bf079cc0981432d6e46a57b55085a205dd4144652001a559c2471378100b3e86",
+    "evidence_fingerprint": "18b3ac58d3749b538be48a74ad8acca71fcfe12cc6c335feae42333876a57e86",
+    "retrieved_source_ids": [
+      "INVUPD77",
+      "PAYDEDN27",
+      "INVCPROC08",
+      "CLAIMX12",
+      "ORDVAL88"
+    ],
+    "selected_source_ids": [
+      "INVUPD77",
+      "PAYDEDN27",
+      "INVCPROC08"
+    ],
+    "cited_source_ids": [
+      "INVUPD77",
+      "PAYDEDN27",
+      "INVCPROC08"
+    ],
+    "investigation_status": "COMPLETED_RESEARCH",
+    "memory_status": "hit_reduced",
+    "recalled_episode_id": 1,
+    "research_model": "claude-sonnet-5",
+    "input_guardrails_passed": true,
+    "output_guardrails_passed": true,
+    "research_llm_calls": 1
+  }
+}

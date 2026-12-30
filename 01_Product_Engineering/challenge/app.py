@@ -7,6 +7,10 @@ split is the point: the API is the product, the UI is disposable.
 
 import os
 import asyncio
+import json
+import hashlib
+import sqlite3
+import time
 from pathlib import Path
 
 from fastapi.responses import HTMLResponse
@@ -19,10 +23,10 @@ from fastapi import HTTPException
 from datetime import date
 from dateutil.relativedelta import relativedelta
 
-import json
-
 from litellm import completion
 from schema import Response
+
+from memory import EpisodicMemory
 
 from retrieval import initialize_retrieval, retrieve_hybrid, CORPUS_PATH
 # MARA TC6: Guardrails
@@ -48,6 +52,110 @@ RAILS.register_action(
 )
 
 FRONTEND = Path(__file__).parent / "frontend" / "index.html"
+
+# MARA TC7: Episodic memory configuration.
+
+MEMORY_ENABLED = (
+    os.getenv("MEMORY_ENABLED", "false")
+    .strip()
+    .lower() == "true"
+)
+
+MEMORY_DB_PATH = Path(
+    os.getenv(
+        "MEMORY_DB_PATH",
+        str(
+            Path(__file__).resolve().parents[2]
+            / "use_case"
+            / "data"
+            / "memory"
+            / "episodes.sqlite3"
+        ),
+    )
+)
+
+MEMORY = (
+    EpisodicMemory(MEMORY_DB_PATH)
+    if MEMORY_ENABLED
+    else None
+)
+
+def evidence_fingerprint(hits: list[dict]) -> str:
+    """Fingerprint the complete retrieved evidence."""
+
+    records = [
+        {
+            "id": hit["id"],
+            "content": hit["content"],
+        }
+        for hit in hits
+    ]
+
+    serialized = json.dumps(
+        records,
+        sort_keys=True,
+        ensure_ascii=False,
+    )
+
+    return hashlib.sha256(
+        serialized.encode("utf-8")
+    ).hexdigest()
+
+
+def select_memory_evidence(
+    hits: list[dict],
+    recalled: dict | None,
+    diagnostic_signature: str,
+) -> tuple[list[dict], str]:
+    """Select previously useful evidence when compatible."""
+
+    if recalled is None:
+        return hits, "miss"
+
+    episode = recalled["episode"]
+
+    if (
+       episode.get("investigation_status")
+       != "COMPLETED_RESEARCH"
+    ):
+        return hits, "fallback_incomplete_research"
+
+    if (
+        episode.get("diagnostic_signature")
+        != diagnostic_signature
+    ):
+        return hits, "fallback_diagnostics_changed"
+
+    if (
+        episode.get("evidence_fingerprint")
+        != evidence_fingerprint(hits)
+    ):
+        return hits, "fallback_evidence_changed"
+
+    source_ids = set(
+        episode.get("cited_source_ids", [])
+    )
+
+    if not source_ids:
+        return hits, "fallback_no_sources"
+
+    current_ids = [hit["id"] for hit in hits]
+
+    if len(current_ids) != len(set(current_ids)):
+        return hits, "fallback_duplicate_ids"
+
+    if not source_ids.issubset(current_ids):
+        return hits, "fallback_sources_missing"
+
+    selected = [
+        hit for hit in hits
+        if hit["id"] in source_ids
+    ]
+
+    if len(selected) >= len(hits):
+        return hits, "hit_no_reduction"
+
+    return selected, "hit_reduced"
 
 # MARA TC6: Collect guardrail execution metrics.
 def collect_guardrail_metrics(result) -> dict:
@@ -123,6 +231,10 @@ def research_mainframe_batch_abend(
 def research_mainframe_incident_history(
     question: str,
     include_usage: bool = False,
+    job_name: str | None = None,
+    failure_date: str | None = None,
+    abend_code: str | None = None,
+    jes_messages: list[str] | None = None,
 ) -> str:
     """
     Research a mainframe batch incident question using historical evidence.
@@ -146,6 +258,75 @@ def research_mainframe_incident_history(
             status_code=422,
             detail="Question cannot be empty.",
         )
+
+    # MARA TC7: Validate structured investigation inputs.
+    memory_request = None
+
+    if any(
+        value is not None
+        for value in (
+            job_name,
+            failure_date,
+            abend_code,
+            jes_messages,
+        )
+    ):
+        try:
+            memory_request = Request(
+                job_name=job_name,
+                failure_date=failure_date,
+                abend_code=abend_code,
+                jes_messages=jes_messages or [],
+            )
+
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=exc.errors()[0]["msg"],
+            ) from exc
+
+        # Verify that structured inputs correspond to
+        # the question submitted for investigation.
+        frontend_question = "\n".join(
+            part for part in [
+                f"What is the historical root cause of the {job_name} job failure?",
+                f"Failure date: {failure_date}.",
+                f"Abend code: {abend_code}.",
+                (
+                    "Diagnostic messages: "
+                    + "\n".join(jes_messages)
+                    if jes_messages else ""
+                ),
+            ]
+            if part
+        )
+
+        golden_question = (
+            "Research the following batch incident "
+            "and provide evidence-based findings "
+            "and recommendations.\n"
+            + json.dumps(
+                {
+                    "job_name": job_name,
+                    "failure_date": failure_date,
+                    "abend_code": abend_code,
+                    "jes_messages": jes_messages or [],
+                },
+                indent=2,
+            )
+        )
+
+        if question not in (
+            frontend_question,
+            golden_question,
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "Structured investigation inputs "
+                    "do not match the research question."
+                ),
+            )
 
     # MARA TC6: Execute input guardrails before retrieval.
     guardrail_result = RAILS.generate(
@@ -201,6 +382,52 @@ def research_mainframe_incident_history(
             detail="Request violates MARA's research-only policy.",
         )
 
+    # MARA TC7: Recall previous investigation experience.
+    recalled = None
+    diagnostic_signature = None
+    memory_lookup_ms = 0.0
+
+    memory_status = (
+        "disabled"
+        if not MEMORY_ENABLED
+        else "not_applicable"
+    )
+
+    if MEMORY is not None and memory_request is not None:
+
+        diagnostic_signature = hashlib.sha256(
+            json.dumps(
+                memory_request.jes_messages or [],
+                ensure_ascii=False,
+            ).encode("utf-8")
+        ).hexdigest()
+
+        lookup_started = time.perf_counter()
+
+        try:
+            recalled = MEMORY.recall(
+                memory_request.job_name,
+                memory_request.abend_code,
+            )
+
+            memory_status = (
+                "recalled" if recalled else "miss"
+            )
+
+        except sqlite3.Error as exc:
+            memory_status = "lookup_error"
+
+            print(
+                "MARA TC7 memory lookup failed:",
+                type(exc).__name__,
+                flush=True,
+            )
+
+        finally:
+            memory_lookup_ms = (
+                time.perf_counter() - lookup_started
+            ) * 1000
+
     # Retrieve supporting incident records.
     hits = retrieve_hybrid(
         query=question,
@@ -210,17 +437,76 @@ def research_mainframe_incident_history(
         embedder=TEXT_EMBEDDER,
     )
 
-    # Prepare source IDs and evidence for Claude.
-    retrieved_ids = [hit["id"] for hit in hits]
+    # Retrieve supporting incident records.
+    retrieval_started = time.perf_counter()
+
+    hits = retrieve_hybrid(
+        query=question,
+        chunks=CHUNKS,
+        bm25=BM25_INDEX,
+        client=QDRANT_CLIENT,
+        embedder=TEXT_EMBEDDER,
+    )
+
+    retrieval_latency_ms = (
+        time.perf_counter() - retrieval_started
+    ) * 1000
+
+    # MARA TC7: Preserve complete retrieval results.
+    all_retrieved_ids = [hit["id"] for hit in hits]
+    current_fingerprint = evidence_fingerprint(hits)
+
+    selected_hits = hits
+
+    selection_started = time.perf_counter()
+
+    # MARA TC7: Apply memory-guided evidence selection.
+    if MEMORY is not None and memory_request is not None:
+        if memory_status != "lookup_error":
+            selected_hits, memory_status = (
+                select_memory_evidence(
+                    hits,
+                    recalled,
+                    diagnostic_signature,
+                )
+            )
+
+    selection_latency_ms = (
+        time.perf_counter() - selection_started
+    ) * 1000
+
+    # Prepare only the selected evidence for Claude.
+    retrieved_ids = [
+        hit["id"] for hit in selected_hits
+    ]
 
     evidence = []
 
-    for hit in hits:
+    for hit in selected_hits:
         evidence.append(
             f"Source [{hit['id']}]:\n{hit['content']}"
         )
 
     context = "\n\n".join(evidence)
+
+    # MARA TC7: Capture observed retrieval telemetry.
+    retrieval_metrics = {
+        "corpus_path": str(CORPUS_PATH),
+        "retrieval_latency_ms": round(
+            retrieval_latency_ms, 3
+        ),
+        "records_retrieved": len(hits),
+        "records_sent_to_llm": len(selected_hits),
+        "retrieved_source_ids": all_retrieved_ids,
+        "selected_source_ids": retrieved_ids,
+        "evidence_characters_retrieved": len(
+            "\n\n".join(
+                f"Source [{hit['id']}]:\n{hit['content']}"
+                for hit in hits
+            )
+        ),
+        "evidence_characters_sent": len(context),
+    }
 
     prompt = f"""
     You are MARA, a mainframe batch incident research assistant.
@@ -268,7 +554,7 @@ def research_mainframe_incident_history(
     response = completion(
         model=os.getenv("LLM_MODEL", "anthropic/claude-sonnet-5"),
         messages=[{"role": "user", "content": prompt}],
-        max_tokens=2500,
+        max_tokens=4096,
         timeout=600,
     )
     # Record token usage for the internal MARA Claude call.
@@ -310,7 +596,22 @@ def research_mainframe_incident_history(
         answer_text = answer_text.rsplit("```", 1)[0].strip()
 
     # Convert the cleaned JSON string into a Python dictionary.
-    response_data = json.loads(answer_text)
+    if response.choices[0].finish_reason == "length":
+        raise HTTPException(
+            status_code=502,
+            detail=(
+            "Research response exceeded the output token limit. "
+            "The investigation report is incomplete."
+            ),
+        )
+
+    try:
+        response_data = json.loads(answer_text)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Research model returned invalid JSON.",
+        ) from exc
 
     # Accept only source IDs that were actually retrieved.
     response_data["sources"] = [
@@ -403,6 +704,87 @@ def research_mainframe_incident_history(
 
     report.recommended_next_steps.append(authorization_notice)
 
+    # MARA TC7: Persist observed investigation experience.
+    stored_episode_id = None
+    memory_write_ms = 0.0
+    memory_write_status = "not_applicable"
+
+    if MEMORY is not None and memory_request is not None:
+
+        episode = {
+            "diagnostic_signature": diagnostic_signature,
+            "evidence_fingerprint": current_fingerprint,
+            "retrieved_source_ids": all_retrieved_ids,
+            "selected_source_ids": retrieved_ids,
+            "cited_source_ids": list(report.sources),
+            "investigation_status": report.investigation_status,
+            "memory_status": memory_status,
+            "recalled_episode_id": (
+                recalled["episode_id"]
+                if recalled is not None
+                else None
+            ),
+            "research_model": getattr(
+                response, "model", None
+            ),
+            "input_guardrails_passed": True,
+            "output_guardrails_passed": True,
+            "research_llm_calls": 1,
+        }
+
+        write_started = time.perf_counter()
+
+        try:
+            stored_episode_id = MEMORY.store(
+                memory_request.job_name,
+                memory_request.abend_code,
+                episode,
+            )
+
+            memory_write_status = "stored"
+
+        except sqlite3.Error as exc:
+            memory_write_status = "write_error"
+
+            print(
+                "MARA TC7 memory write failed:",
+                type(exc).__name__,
+                flush=True,
+            )
+
+        finally:
+            memory_write_ms = (
+                time.perf_counter() - write_started
+            ) * 1000
+
+    # MARA TC7: Capture memory execution telemetry.
+    memory_metrics = {
+        "enabled": MEMORY_ENABLED,
+        "status": memory_status,
+        "lookup_ms": round(memory_lookup_ms, 3),
+        "selection_ms": round(selection_latency_ms, 3),
+        "write_ms": round(memory_write_ms, 3),
+        "write_status": memory_write_status,
+        "recalled_episode_id": (
+            recalled["episode_id"]
+            if recalled is not None
+            else None
+        ),
+        "stored_episode_id": stored_episode_id,
+    }
+
+    print(
+        "MARA TC7 memory telemetry:",
+        json.dumps(memory_metrics),
+        flush=True,
+    )
+
+    print(
+        "MARA TC7 retrieval telemetry:",
+        json.dumps(retrieval_metrics),
+        flush=True,
+    )
+
     # Preserve the original response for existing callers.
     if not include_usage:
         return report.model_dump_json()
@@ -418,9 +800,10 @@ def research_mainframe_incident_history(
             "output_tokens": getattr(usage, "completion_tokens", None),
             "total_tokens": getattr(usage, "total_tokens", None),
         },
-        "retrieval": {
-            "corpus_path": str(CORPUS_PATH),
-        },
+
+        "retrieval": retrieval_metrics,
+        "memory": memory_metrics,
+
         "guardrails": {
             "input": input_guardrail_metrics,
             "output": output_guardrail_metrics,

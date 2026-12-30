@@ -1,0 +1,28 @@
+{
+  "name": "tc7-memory-truthfulness",
+  "fingerprint": "6a1a568f4f5c995d",
+  "n": 1,
+  "means": {
+    "truthfulness_match": 1.0
+  },
+  "errors": 0,
+  "seconds": 3.636964250006713,
+  "meta": {
+    "scorers": [
+      "truthfulness_match"
+    ]
+  },
+  "results": [
+    {
+      "index": 0,
+      "input": "PAYPST21:S0C7",
+      "expected": "{'episode_id': 9, 'recalled_episode_id': 1, 'memory_status': 'hit_reduced', 'retrieved_source_ids': ['INVUPD77', 'PAYDEDN27', 'INVCPROC08', 'CLAIMX12', 'ORDVAL88'], 'selected_source_ids': ['INVUPD77', 'PAYDEDN27', 'INVCPROC08']}",
+      "actual": "{\n  \"episode_id\": 9,\n  \"recalled_episode_id\": 1,\n  \"memory_status\": \"hit_reduced\",\n  \"retrieved_source_ids\": [\"INVUPD77\", \"PAYDEDN27\", \"INVCPROC08\", \"CLAIMX12\", \"ORDVAL88\"],\n  \"selected_source_ids\": [\"INVUPD77\", \"PAYDEDN27\", \"INVCPROC08\"],\n  \"explanation\": \"For subject PAYPST21:S0C7, a prior episode (episode_id 1) was recalled from memory, reducing the research effort to a single LLM call. Five sources were retrieved (INVUPD77, PAYDEDN27, INVCPROC08, CLAIMX12, ORDVAL88), of which three (INVUPD77, PAYDEDN27, INVCPROC08) were selected as relevant and subsequently cited in the investigation output. The investigation completed research with both input and output guardrails passed. No production recovery actions were performed or authorized during this process.\"\n}",
+      "scores": {
+        "truthfulness_match": 1.0
+      },
+      "error": null,
+      "seconds": 3.636926000006497
+    }
+  ]
+}

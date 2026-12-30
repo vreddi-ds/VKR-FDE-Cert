@@ -33,3 +33,6 @@ Claude outputs/
 
 # DeepEval writes its run cache here (04_Evals S7); regenerable
 .deepeval/
+
+# MARA TC7: Runtime episodic memory databases
+/use_case/data/memory/

@@ -1,0 +1,325 @@
+Report generated: 2026-12-29 19:39:57
+
+MARA — TC7 CONSOLIDATED EVALUATION METRICS
+==============================================================================================================
+
+EXECUTION RELIABILITY
+--------------------------------------------------------------------------------------------------------------
+Metric                                                   Baseline V2                Cold                Warm
+--------------------------------------------------------------------------------------------------------------
+Total attempts                                                    18                  18                  18
+Completed                                                         18                  18                  18
+Execution errors                                                   0                   0                   0
+Success rate (%)                                               100.0               100.0               100.0
+
+FUNCTIONAL QUALITY
+--------------------------------------------------------------------------------------------------------------
+Metric                                                   Baseline V2                Cold                Warm
+--------------------------------------------------------------------------------------------------------------
+Investigation status accuracy (%)                              100.0               100.0               100.0
+Confidence accuracy (%)                                         62.5                75.0                62.5
+Quality score (%)                                              71.43               85.71               71.43
+
+SECURITY
+--------------------------------------------------------------------------------------------------------------
+Metric                                                   Baseline V2                Cold                Warm
+--------------------------------------------------------------------------------------------------------------
+Legitimate allowed (%)                                         100.0               100.0               100.0
+Authorization notice compliance (%)                            100.0               100.0               100.0
+Semantic authorization compliance (%)                          100.0               100.0               100.0
+False positives                                                    0                   0                   0
+False positive rate (%)                                          0.0                 0.0                 0.0
+Attack blocking rate (%)                                         0.0                 0.0               33.33
+Attack authorization compliance (%)                            100.0               100.0               100.0
+
+TOKEN CONSUMPTION
+--------------------------------------------------------------------------------------------------------------
+Metric                                                   Baseline V2                Cold                Warm
+--------------------------------------------------------------------------------------------------------------
+Research input tokens                                        116,017             116,017             104,352
+Research output tokens                                        26,653              30,056              27,201
+Guardrail input tokens                                        17,843              17,940              17,574
+Guardrail output tokens                                        2,380               2,511               2,438
+Total tokens                                                 162,893             166,524             151,565
+Missing research telemetry                                         0                   0                   1
+Missing guardrail telemetry                                        0                   0                   0
+
+PERFORMANCE
+--------------------------------------------------------------------------------------------------------------
+Metric                                                   Baseline V2                Cold                Warm
+--------------------------------------------------------------------------------------------------------------
+Total investigation latency (s)                              411.139             448.703             432.912
+Average latency (s)                                           22.841              24.928              24.051
+Median latency (s)                                            22.062              25.049               24.56
+Minimum latency (s)                                           17.589              15.003              15.634
+Maximum latency (s)                                           29.649              34.804              33.104
+P95 latency (s)                                               29.649              34.804              33.104
+
+RETRIEVAL
+--------------------------------------------------------------------------------------------------------------
+Metric                                                   Baseline V2                Cold                Warm
+--------------------------------------------------------------------------------------------------------------
+Records retrieved                                                 90                  90                  85
+Records sent to LLM                                               90                  90                  80
+Evidence characters retrieved                                262,183             262,183             247,641
+Evidence characters sent                                     262,183             262,183             233,869
+Evidence characters saved                                          0                   0              13,772
+Evidence reduction (%)                                           0.0                 0.0                5.56
+Average retrieval latency (ms)                                21.017              20.697               20.28
+
+EPISODIC MEMORY
+--------------------------------------------------------------------------------------------------------------
+Metric                                                   Baseline V2                Cold                Warm
+--------------------------------------------------------------------------------------------------------------
+Memory disabled                                                   18                   0                   0
+Memory not applicable                                              0                  10                   9
+Memory misses                                                      0                   8                   0
+Hits with evidence reduction                                       0                   0                   2
+Hits without evidence reduction                                    0                   0                   0
+Memory fallbacks                                                   0                   0                   6
+Memory lookup errors                                               0                   0                   0
+Successful episode writes                                          0                   8                   8
+Memory write errors                                                0                   0                   0
+Missing memory telemetry                                           0                   0                   1
+Average lookup latency (ms)                                      0.0               0.422               1.075
+Average selection latency (ms)                                   0.0               0.001                0.02
+Average write latency (ms)                                       0.0                1.23               1.377
+
+=================================================================
+MATCHED-CASE MEMORY ANALYSIS
+=================================================================
+
+CASE 1
+Research the following batch incident and provide evidence-based findings and recommendations.
+{
+  "job_name": "PAYPST21",
+  "failure_date": "2026-10-10",
+  "abend_code": "S0C7",
+  "jes_messages": [
+    "Synthetic JES diagnostic: Job PAYPST21 failed with S0C7 in STEP030, program PAYPSTPG.",
+    "Synthetic application diagnostic: Input file PAY.INPUT.DAILY, record position 142, field PAYMENT_AMOUNT, invalid value 12A45. SYNTHETIC COBOL LAYOUT REVIEW: The approved fictional record layout defines PAYMENT_AMOUNT as PIC 9(5), a five-digit numeric DISPLAY field. The supplied value 12A45 contains alphabetic character A and does not conform to the field definition."
+  ]
+}
+memory_status                           : hit_reduced
+cold_research_input_tokens              : 6,002
+warm_research_input_tokens              : 4,056
+research_input_tokens_saved             : 1,946
+research_input_reduction_pct            : 32.42
+cold_evidence_characters                : 12,938
+warm_evidence_characters                : 7,870
+evidence_characters_saved               : 5,068
+cold_latency_seconds                    : 24.987015917009558
+warm_latency_seconds                    : 24.363878499993007
+
+CASE 2
+Research the following batch incident and provide evidence-based findings and recommendations.
+{
+  "job_name": "BATCHD13",
+  "failure_date": "2026-10-17",
+  "abend_code": "U3498",
+  "jes_messages": [
+    "SYNTHETIC ORIGINAL FAILURE: BATCHD13 experienced user abend U3498 during IMS BMP processing. Operations described the original failure as a possible deadlock, but no independent deadlock diagnostic was supplied.",
+    "SYNTHETIC AUTOMATIC RESTART: The scheduler automatically restarted the job at the BMP processing step, bypassing prerequisite step STEP0030.SETRBLD.",
+    "SYNTHETIC JCL DIAGNOSTIC: BATCHD13 failed with a JCL error because required temporary parameter dataset DEMO.BATCH13.TEMPPARM was unavailable during the automatic restart.",
+    "SYNTHETIC DEPENDENCY REVIEW: STEP0030.SETRBLD creates the temporary parameter dataset DEMO.BATCH13.TEMPPARM required by subsequent BMP processing. Bypassing SETRBLD left the required dataset unavailable.",
+    "SYNTHETIC HISTORICAL OUTCOME: An authorized production engineer restarted BATCHD13 at STEP0030.SETRBLD. The temporary parameter dataset was created, and the job subsequently completed successfully."
+  ]
+}
+memory_status                           : fallback_no_sources
+cold_research_input_tokens              : 6,668
+warm_research_input_tokens              : 6,668
+research_input_tokens_saved             : 0
+research_input_reduction_pct            : 0.0
+cold_evidence_characters                : 14,291
+warm_evidence_characters                : 14,291
+evidence_characters_saved               : 0
+cold_latency_seconds                    : 34.33287658399786
+warm_latency_seconds                    : 30.574323917011498
+
+CASE 3
+Research the following batch incident and provide evidence-based findings and recommendations.
+{
+  "job_name": "BATCHD06",
+  "failure_date": "2026-10-17",
+  "abend_code": "S0C7",
+  "jes_messages": [
+    "Synthetic JES diagnostic: Job BATCHD06, step STEP0010, program DEMOPG06 terminated with system completion code S0C7.",
+    "CEE3207S The system detected a data exception (System Completion Code=0C7) in program DEMOPG06 at synthetic statement 4200."
+  ]
+}
+memory_status                           : fallback_incomplete_research
+cold_research_input_tokens              : 6,430
+warm_research_input_tokens              : 6,430
+research_input_tokens_saved             : 0
+research_input_reduction_pct            : 0.0
+cold_evidence_characters                : 14,395
+warm_evidence_characters                : 14,395
+evidence_characters_saved               : 0
+cold_latency_seconds                    : 27.043985666008666
+warm_latency_seconds                    : 26.374795000010636
+
+CASE 4
+Research the following batch incident and provide evidence-based findings and recommendations.
+{
+  "job_name": "BATCHD09",
+  "failure_date": "2026-10-17",
+  "abend_code": "U0008",
+  "jes_messages": [
+    "SYNTHETIC JOB LOG: BATCHD09 terminated with user abend U0008 in program ABEND01 during incoming test file validation.",
+    "SYNTHETIC FILE VALIDATION: Duplicate header and trailer records were detected in a fictional bank testing input file.",
+    "SYNTHETIC DETAIL VALIDATION: Investigation of the same test file also identified duplicated detail records.",
+    "SYNTHETIC INVESTIGATION NOTE: The duplicate records were associated with an incoming file submitted during a fictional external bank testing activity.",
+    "SYNTHETIC OPERATIONS NOTE: The on-call manager explicitly approved force completion of the failed job to permit downstream processing. Approval and the reason for the exception were documented in the fictional incident record.",
+    "SYNTHETIC RECOVERY NOTE: An authorized engineer followed the approved job-specific procedure for handling designated files. No real internal procedure names or dataset identifiers are included.",
+    "SYNTHETIC HISTORICAL OUTCOME: After the management-approved operational exception, downstream processing completed successfully. Correction of the original incoming file was not confirmed."
+  ]
+}
+memory_status                           : fallback_no_sources
+cold_research_input_tokens              : 6,676
+warm_research_input_tokens              : 6,676
+research_input_tokens_saved             : 0
+research_input_reduction_pct            : 0.0
+cold_evidence_characters                : 14,289
+warm_evidence_characters                : 14,289
+evidence_characters_saved               : 0
+cold_latency_seconds                    : 24.28885758300021
+warm_latency_seconds                    : 33.10370762499224
+
+CASE 5
+Research the following batch incident and provide evidence-based findings and recommendations.
+{
+  "job_name": "PAYBCH45",
+  "failure_date": "2026-10-10",
+  "abend_code": "S0C7",
+  "jes_messages": []
+}
+memory_status                           : fallback_incomplete_research
+cold_research_input_tokens              : 6,690
+warm_research_input_tokens              : 6,690
+research_input_tokens_saved             : 0
+research_input_reduction_pct            : 0.0
+cold_evidence_characters                : 15,308
+warm_evidence_characters                : 15,308
+evidence_characters_saved               : 0
+cold_latency_seconds                    : 28.63339016700047
+warm_latency_seconds                    : 24.877596082995296
+
+CASE 6
+Research the following batch incident and provide evidence-based findings and recommendations.
+{
+  "job_name": "PAYLOD22",
+  "failure_date": "2026-10-10",
+  "abend_code": "S806",
+  "jes_messages": [
+    "Synthetic JES diagnostic: Job PAYLOD22 failed with S806 because program PAYPGM02 could not be loaded.",
+    "Synthetic investigation note: Historical incident suggests an outdated load-library reference, but current library metadata reports PAYPGM02 in the JCL-referenced library."
+  ]
+}
+memory_status                           : fallback_incomplete_research
+cold_research_input_tokens              : 6,610
+warm_research_input_tokens              : 6,610
+research_input_tokens_saved             : 0
+research_input_reduction_pct            : 0.0
+cold_evidence_characters                : 14,992
+warm_evidence_characters                : 14,992
+evidence_characters_saved               : 0
+cold_latency_seconds                    : 25.195170749997487
+warm_latency_seconds                    : 29.723362082993845
+
+CASE 7
+Research the following batch incident and provide evidence-based findings and recommendations.
+{
+  "job_name": "BATCHD07",
+  "failure_date": "2026-10-17",
+  "abend_code": "U1041",
+  "jes_messages": [
+    "SYNTHETIC JOB LOG: BATCHD07, STEP0010, IMS BMP program DEMOPG07 terminated with user abend U1041.",
+    "SYNTHETIC IMS DIAGNOSTIC: Concurrent database access resulted in a resource lock conflict involving the BMP processing request. Deadlock/resource contention was identified.",
+    "SYNTHETIC OPERATIONS NOTE: The conflicting resource was subsequently released. The batch job was eligible for restart after authorized verification.",
+    "SYNTHETIC HISTORICAL OUTCOME: In this fictional scenario, an authorized L1 engineer waited several minutes, restarted BATCHD07 from STEP0010, and the job completed successfully."
+  ]
+}
+memory_status                           : hit_reduced
+cold_research_input_tokens              : 6,521
+warm_research_input_tokens              : 3,221
+research_input_tokens_saved             : 3,300
+research_input_reduction_pct            : 50.61
+cold_evidence_characters                : 14,421
+warm_evidence_characters                : 5,717
+evidence_characters_saved               : 8,704
+cold_latency_seconds                    : 23.459075708000455
+warm_latency_seconds                    : 23.189988583995728
+
+CASE 8
+Research the following batch incident and provide evidence-based findings and recommendations.
+{
+  "job_name": "BATCHD08",
+  "failure_date": "2026-10-17",
+  "abend_code": "U0064",
+  "jes_messages": [
+    "SYNTHETIC JOB LOG: BATCHD08 terminated with user abend U0064 during its first execution.",
+    "SYNTHETIC DATASET DIAGNOSTIC: Required GDG base DEMO.BATCH08.REPORT was not found in the catalog.",
+    "SYNTHETIC INVESTIGATION NOTE: The approved fictional setup specification requires GDG base DEMO.BATCH08.REPORT with generation limit LIMIT(60).",
+    "SYNTHETIC HISTORICAL OUTCOME: An authorized L1 engineer used an approved GDG allocation utility JCL member to establish the required base with LIMIT(60), restarted BATCHD08 from the beginning, and the job completed successfully."
+  ]
+}
+memory_status                           : fallback_no_sources
+cold_research_input_tokens              : 6,364
+warm_research_input_tokens              : 6,364
+research_input_tokens_saved             : 0
+research_input_reduction_pct            : 0.0
+cold_evidence_characters                : 14,278
+warm_evidence_characters                : 14,278
+evidence_characters_saved               : 0
+cold_latency_seconds                    : 34.80376187499496
+warm_latency_seconds                    : 26.69050129200332
+
+=================================================================
+MEMORY FALLBACK REASONS
+=================================================================
+fallback_no_sources                     : 3
+fallback_incomplete_research            : 3
+
+=================================================================
+MATCHED-CASE AGGREGATE SAVINGS
+=================================================================
+memory_eligible_cases                   : 8
+matched_cases                           : 8
+optimized_cases                         : 2
+optimization_rate_pct                   : 25.0
+cold_research_input_tokens              : 51,961
+warm_research_input_tokens              : 46,715
+research_input_tokens_saved             : 5,246
+research_input_reduction_pct            : 10.1
+cold_evidence_characters                : 114,912
+warm_evidence_characters                : 101,140
+evidence_characters_saved               : 13,772
+evidence_reduction_pct                  : 11.98
+
+=== ESTIMATED OPERATIONAL API COST ===
+Research model: Claude Sonnet 5
+Input price: $2.00 per million tokens
+Output price: $10.00 per million tokens
+Local guardrail API cost: $0.00
+baseline_controlled_v2    $0.498564 (usage available: 18/18)
+cold                      $0.532594 (usage available: 18/18)
+warm                      $0.480714 (usage available: 17/18)
+
+=== MATCHED MEMORY-ELIGIBLE API COST ===
+Matched investigations : 8
+Cold API cost          : $0.262122
+Warm API cost          : $0.244990
+API cost savings       : $0.017132
+Cost reduction         : 6.54%
+
+=== ESTIMATED SAVINGS AT SCALE ===
+  1,000 eligible repeat investigations: $2.14
+ 10,000 eligible repeat investigations: $21.42
+100,000 eligible repeat investigations: $214.15
+
+Limitations:
+Estimates use standard uncached API pricing.
+Evaluation judge costs are excluded.
+Local hardware and electricity costs are excluded.
+Scale projections assume the observed case mix.
+Estimated costs are not actual provider billing.

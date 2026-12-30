@@ -1,0 +1,132 @@
+Report generated: 2026-12-29 16:27:47
+
+=================================================================
+MARA EVALUATION SUMMARY — BASELINE_CONTROLLED_V2
+=================================================================
+
+=================================================================
+EXECUTION RELIABILITY
+=================================================================
+total_recorded_attempts                 : 18
+completed                               : 18
+execution_errors                        : 0
+execution_success_rate_pct              : 100.0
+
+=================================================================
+TOKEN USAGE
+=================================================================
+research_input_tokens                   : 116,017
+research_output_tokens                  : 26,653
+guardrail_input_tokens                  : 17,843
+guardrail_output_tokens                 : 2,380
+total_tokens                            : 162,893
+recorded_investigations                 : 18
+missing_research_usage                  : 0
+missing_guardrail_usage                 : 0
+
+=================================================================
+PERFORMANCE — SECONDS
+=================================================================
+count                                   : 18
+total                                   : 411.139
+average                                 : 22.841
+median                                  : 22.062
+minimum                                 : 17.589
+maximum                                 : 29.649
+p95                                     : 29.649
+
+=================================================================
+RETRIEVAL METRICS
+=================================================================
+
+RECORDS_RETRIEVED
+count                                   : 18
+total                                   : 90
+average                                 : 5
+median                                  : 5.0
+minimum                                 : 5
+maximum                                 : 5
+p95                                     : 5
+
+RECORDS_SENT_TO_LLM
+count                                   : 18
+total                                   : 90
+average                                 : 5
+median                                  : 5.0
+minimum                                 : 5
+maximum                                 : 5
+p95                                     : 5
+
+EVIDENCE_CHARACTERS_RETRIEVED
+count                                   : 18
+total                                   : 262,183
+average                                 : 14,565.722
+median                                  : 14,603.5
+minimum                                 : 12,938
+maximum                                 : 15,431
+p95                                     : 15,431
+
+EVIDENCE_CHARACTERS_SENT
+count                                   : 18
+total                                   : 262,183
+average                                 : 14,565.722
+median                                  : 14,603.5
+minimum                                 : 12,938
+maximum                                 : 15,431
+p95                                     : 15,431
+
+RETRIEVAL_LATENCY_MS
+count                                   : 18
+total                                   : 378.305
+average                                 : 21.017
+median                                  : 15.052
+minimum                                 : 9.634
+maximum                                 : 45.649
+p95                                     : 45.649
+
+EVIDENCE REDUCTION
+comparable_investigations               : 18
+characters_saved                        : 0
+reduction_pct                           : 0.0
+
+=================================================================
+MEMORY METRICS
+=================================================================
+
+MEMORY STATUS
+disabled                                : 18
+
+MEMORY WRITE STATUS
+not_applicable                          : 18
+
+LOOKUP_MS
+count                                   : 18
+total                                   : 0.0
+average                                 : 0.0
+median                                  : 0.0
+minimum                                 : 0.0
+maximum                                 : 0.0
+p95                                     : 0.0
+
+SELECTION_MS
+count                                   : 18
+total                                   : 0.0
+average                                 : 0.0
+median                                  : 0.0
+minimum                                 : 0.0
+maximum                                 : 0.0
+p95                                     : 0.0
+
+WRITE_MS
+count                                   : 18
+total                                   : 0.0
+average                                 : 0.0
+median                                  : 0.0
+minimum                                 : 0.0
+maximum                                 : 0.0
+p95                                     : 0.0
+
+=================================================================
+APPLICATION DIAGNOSTICS
+=================================================================
+No recorded application execution errors.

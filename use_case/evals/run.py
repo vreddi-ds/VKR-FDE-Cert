@@ -1,11 +1,29 @@
 import sys
 
-if "--tc4" in sys.argv:
-    # Run the standalone historical TC4 quality evaluation.
+if "--tc7-scaling" in sys.argv:
+
+    from use_case.evals import tc7_memory_tests
+
+    tc7_memory_tests.run_scaling()
+elif "--tc7-truthfulness" in sys.argv:
+    from use_case.evals import tc7_memory_tests
+    tc7_memory_tests.run_truthfulness()
+# elif "--tc7-memory" in sys.argv:
+#     from use_case.evals import tc7_memory_tests
+
+#     tc7_memory_tests.run_staleness()
+#     tc7_memory_tests.run_cost_saving()
+elif "--tc7-memory" in sys.argv:
+    from use_case.evals import tc7_memory_tests
+
+    tc7_memory_tests.run_all_memory_tests()
+elif "--tc7" in sys.argv:
+    from use_case.evals import tc7_run
+
+elif "--tc4" in sys.argv:
     from use_case.evals import step6_run
 
 else:
-    # Run the integrated TC4 and TC6 regression suite.
     from use_case.evals import tc6_run
 
 
